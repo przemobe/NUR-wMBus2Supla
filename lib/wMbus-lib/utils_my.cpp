@@ -1,3 +1,4 @@
+#include <cstring>
 #include "utils_my.h"
 #include "aes.h"
 

@@ -20,7 +20,10 @@
 #define SRC_SUPLA_NETWORK_HTML_WMBUS_PARAMETERS_H_
 
 #include <supla/network/html_element.h>
+#include <supla/network/web_sender.h>
 #include <supla/storage/config.h>
+#include <string>
+#include <vector>
 
 class SuplaDeviceClass;
 
@@ -29,21 +32,24 @@ namespace Supla {
 namespace Html {
 
 class WmbusParameters : public HtmlElement {
- public:
-  WmbusParameters();
-  virtual ~WmbusParameters();
-  void send(Supla::WebSender* sender) override;
-  bool handleResponse(const char* key, const char* value) override;
+  public:
+    WmbusParameters(const std::vector<std::string> &rTypeNames, const std::vector<std::string> &rSensorNames);
+    virtual ~WmbusParameters();
+    void send(Supla::WebSender* sender) override;
+    bool handleResponse(const char* key, const char* value) override;
 
   private:
-  Supla::Config* cfg{nullptr};
-  virtual bool setMeterId(const char* meter, uint32_t meter_id);
-  virtual int32_t getMeterId(const char* meter);
-  virtual bool isMeterSelected(const char* meter, const char* meter_type);
-  virtual bool setMeter(const char* meter, int8_t meter_id);
-  virtual int8_t getMeter(const char* meter);
-  virtual bool setMeterKey(const char* meter, const char* key);
-  virtual bool getMeterKey(const char* meter, char* result);
+    Supla::Config* cfg;
+    const std::vector<std::string> allMeterTypeNames;
+    const std::vector<std::string> allMeterSensorStr;
+
+    virtual bool setMeterId(const char* meter, uint32_t meter_id);
+    virtual int32_t getMeterId(const char* meter);
+    virtual bool isMeterSelected(const char* meter, const char* meter_type);
+    virtual bool setMeter(const char* meter, int8_t meter_id);
+    virtual int8_t getMeter(const char* meter);
+    virtual bool setMeterKey(const char* meter, const char* key);
+    virtual bool getMeterKey(const char* meter, char* result);
 };
 
 };  // namespace Html

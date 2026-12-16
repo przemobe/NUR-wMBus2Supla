@@ -17,26 +17,26 @@
 */
 
 #include <string.h>
-#include <supla/network/network.h>
-#include <supla/network/web_sender.h>
-#include <supla/tools.h>
+#include <supla/storage/storage.h>
 
 #include "wmbus_parameters.h"
 
-#include <supla/log_wrapper.h>
-
-#include <string>
-#include <vector>
 
 namespace Supla {
 
 namespace Html {
 
-WmbusParameters::WmbusParameters() : HtmlElement(HTML_SECTION_PROTOCOL) {
-  cfg = Supla::Storage::ConfigInstance();
-}
+WmbusParameters::WmbusParameters(const std::vector<std::string> &rTypeNames, const std::vector<std::string> &rSensorNames):
+  HtmlElement(HTML_SECTION_PROTOCOL),
+  cfg(Supla::Storage::ConfigInstance()),
+  allMeterTypeNames(rTypeNames),
+  allMeterSensorStr(rSensorNames)
+{}
+
 WmbusParameters::~WmbusParameters() {}
-void WmbusParameters::send(Supla::WebSender *sender) {
+
+void WmbusParameters::send(Supla::WebSender *sender)
+{
   // METER
   for (int i = 1; i <= 8; i++) {
     std::string myMeterId = "meter_id_" + std::to_string(i);
@@ -55,14 +55,13 @@ void WmbusParameters::send(Supla::WebSender *sender) {
     sender->sendLabelFor(enabledKey.c_str(), "Enabled");
     sender->send("<label>");
     sender->send("<div class=\"switch\">");
-    sender->send("<input type=\"hidden\" value=\"off\" ");
-    sender->sendName(enabledKey.c_str());
-    sender->sendId(enabledId.c_str());
-    sender->send(">");
+    sender->send("<input type=\"hidden\" value=\"off\" name=\"");
+    sender->send(enabledKey.c_str());
+    sender->send("\">");
     //
     sender->send(
         "<input type=\"checkbox\" value=\"on\" onchange=\"meterChanged(");
-    sender->send(std::to_string(i).c_str());
+    sender->send(i);
     sender->send(");\" ");
     sender->send(checked(this->isMeterSelected(enabledKey.c_str(), "on")));
     sender->sendNameAndId(enabledKey.c_str());
@@ -73,7 +72,7 @@ void WmbusParameters::send(Supla::WebSender *sender) {
     sender->send("</div>");
 
     sender->send("<div id=\"wmbus_m_");
-    sender->send(std::to_string(i).c_str());
+    sender->send(i);
     sender->send("\" >");
 
     // ID
@@ -102,7 +101,8 @@ void WmbusParameters::send(Supla::WebSender *sender) {
 
     // SUPLA_LOG_INFO("TYPE %s | %s", typeKey.c_str(), typeBuf);
 
-    std::vector<std::string> all_types{
+    /*
+    std::vector<std::string> allMeterTypeNames{
         "amiplus",     "apatoreitn", "apator08",   "apator162", "bmeters",
         "c5isf",       "compact5",   "dme07",      "elf",       "evo868",
         "fhkvdataiii", "flowiq2200", "hydrocalm3", "hydrus",    "hydrodigit",
@@ -110,6 +110,7 @@ void WmbusParameters::send(Supla::WebSender *sender) {
         "mkradio4a",   "multical21", "qheat",      "qwater",    "rfmtx1",
         "sharky774",   "topaseskr",  "ultrimis",   "unismart",  "vario451",
     };
+    */
 
     // form-field BEGIN
     sender->send("<div class=\"form-field\" style=\"border-top:0px\">");
@@ -117,7 +118,7 @@ void WmbusParameters::send(Supla::WebSender *sender) {
     sender->send("<select ");
     sender->sendNameAndId(typeKey.c_str());
     sender->send(">");
-    for (const auto &meter_type : all_types) {
+    for (const auto &meter_type : allMeterTypeNames) {
       sender->send("<option value=\"");
       sender->send(meter_type.c_str());
       sender->send("\"");
@@ -147,8 +148,8 @@ void WmbusParameters::send(Supla::WebSender *sender) {
     // form-field END
 
     // SENSOR
-    std::vector<std::string> all_sensors{
-        //  "rssi_dbm",
+    /*
+    static const std::vector<std::string> allMeterSensorStr{
         "total_water_m3",
         "last_month_total_water_m3",
         "current_month_total_water_l",
@@ -173,6 +174,7 @@ void WmbusParameters::send(Supla::WebSender *sender) {
         "current_alarms",
         "previous_alarms",
     };
+    */
 
     // form-field BEGIN
     sender->send("<div class=\"form-field\" style=\"border-top:0px\">");
@@ -181,7 +183,7 @@ void WmbusParameters::send(Supla::WebSender *sender) {
     sender->send("<select ");
     sender->sendNameAndId(sensorKey.c_str());
     sender->send(">");
-    for (const auto &meter_sensor : all_sensors) {
+    for (const auto &meter_sensor : allMeterSensorStr) {
       sender->send("<option value=\"");
       sender->send(meter_sensor.c_str());
       sender->send("\"");
@@ -198,19 +200,20 @@ void WmbusParameters::send(Supla::WebSender *sender) {
     sender->send("</div>");
 
     sender->send("</div>");
-
-    sender->send("<script>"
+  }
+  // SCRIPT
+  sender->send("<script>"
                  "function meterChanged(meter_id){"
-                 "var myName = 'wmbus_m_';"
-                 "myName += meter_id;"
-                 "var myEnName = 'meter_enabled_';"
-                 "myEnName += meter_id;"
-                 "var e=document.getElementById(myEnName),"
-                 "t=document.getElementById(myName),"
-                 "show_meter=true;"
-                 "if(e==null){return false;}"
-                 "show_meter=e.checked;"
-                 "t.style.display=show_meter?\"block\":\"none\";"
+                   "var myName = 'wmbus_m_';"
+                   "myName += meter_id;"
+                   "var myEnName = 'meter_enabled_';"
+                   "myEnName += meter_id;"
+                   "var e=document.getElementById(myEnName),"
+                   "t=document.getElementById(myName),"
+                   "show_meter=true;"
+                   "if(e==null){return false;}"
+                   "show_meter=e.checked;"
+                   "t.style.display=show_meter?\"block\":\"none\";"
                  "}"
                  "meterChanged(1);"
                  "meterChanged(2);"
@@ -220,15 +223,14 @@ void WmbusParameters::send(Supla::WebSender *sender) {
                  "meterChanged(6);"
                  "meterChanged(7);"
                  "meterChanged(8);"
-                 "</script>");
-  }
+                "</script>");
 }
 
 bool WmbusParameters::handleResponse(const char *key, const char *value) {
   std::string myKey(key);
   myKey.pop_back();
   if (myKey.compare("meter_id_") == 0) {
-    uint32_t myValue = hexStringToInt(value, strlen(value));
+    uint32_t myValue = std::stoul(value, nullptr, 16);
     this->setMeterId(key, myValue);
     return true;
   } else if (myKey.compare("meter_type_") == 0) {

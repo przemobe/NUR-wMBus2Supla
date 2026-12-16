@@ -1,12 +1,12 @@
 #include <meter.h>
 
-Meter::Meter(const uint32_t id, const std::string type, const std::string key) {
+Meter::Meter(const uint32_t id, const std::string &type, const std::string &key) {
   this->id = id;
   this->type = type;
-  hex_to_bin(key, &(this->key));
+  hex_to_bin(key, this->key);
 }
 
-bool Meter::hex_to_bin(const char* src, std::vector<unsigned char> *target)
+bool Meter::hex_to_bin(const char* src, std::vector<unsigned char> &target)
 {
   if (!src) return false;
   while(*src && src[1]) {
@@ -18,7 +18,7 @@ bool Meter::hex_to_bin(const char* src, std::vector<unsigned char> *target)
       int hi = char_to_int(*src);
       int lo = char_to_int(src[1]);
       if (hi<0 || lo<0) return false;
-      target->push_back(hi*16 + lo);
+      target.push_back(hi*16 + lo);
       src += 2;
     }
   }

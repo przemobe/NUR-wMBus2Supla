@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include <vector>
+#include <algorithm>
 
 namespace esphome {
 namespace wmbus {
@@ -12,6 +13,14 @@ typedef struct WMbusData {
   uint8_t data[500];
   char mode;
   char block;
+
+  void init() {
+    std::fill(std::begin(data), std::end(data), 0);
+    length = 0;
+    lengthField = 0;
+    mode = 'X';
+    block = 'X';
+  }
 } WMbusData;
 
 typedef struct WMbusFrame {
