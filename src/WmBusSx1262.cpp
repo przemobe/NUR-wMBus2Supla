@@ -130,41 +130,10 @@ void WmBusSx1262::loop()
                 ESP_LOG_BUFFER_HEX_LEVEL(TAG, gDataIn.data, esphome::wmbus::packetSize(gDataIn.lengthField), ESP_LOG_DEBUG);
             }
         }
-        else if (0x54 == gDataIn.data[0])
-        {
-            gDataIn.lengthField = gDataIn.data[2];
-            gDataIn.mode = 'C';
-
-            switch (gDataIn.data[1])
-            {
-                case 0x54:
-                    gDataIn.block = 'A';
-                    break;
-
-                case 0x3D:
-                    gDataIn.block = 'B';
-                    break;
-
-                default:
-                    gDataIn.block = 'X';
-            }
-
-            ESP_LOGI(TAG, "RX: mode=C1, format=%c, L=%u", gDataIn.block, gDataIn.lengthField);
-
-            if (esphome::wmbus::mBusDecode(gDataIn, wMbusFrame))
-            {
-                cb(wMbusFrame.frame, rssi);
-            }
-            else
-            {
-                ESP_LOGW(TAG, "mBusDecode fail: mode=C1, format=%c, L=%u", gDataIn.block, gDataIn.lengthField);
-                ESP_LOG_BUFFER_HEX_LEVEL(TAG, gDataIn.data, esphome::wmbus::packetSize(gDataIn.lengthField), ESP_LOG_DEBUG);
-            }
-        }
         else
         {
-            ESP_LOGI(TAG, "RX: unsupported %02X%02X%02X%02X%02X%02X%02X%02X...", gDataIn.data[0], gDataIn.data[1],
-                gDataIn.data[2], gDataIn.data[3], gDataIn.data[4], gDataIn.data[5], gDataIn.data[6], gDataIn.data[7]);
+            ESP_LOGI(TAG, "RX: Unsupported frame");
+            ESP_LOG_BUFFER_HEX_LEVEL(TAG, gDataIn.data, 128, ESP_LOG_INFO);
         }
     }
 
