@@ -1,5 +1,26 @@
 ![](https://github.com/SzczepanLeon/wmbus-supla/blob/master/docs/logo.png)
 
-A fork and branch used for the reimplementation of the wM-Bus 2 Supla gateway, based on the SX1262 radio chip.
+# NUR-wMBus2Supla
 
-Work in progress. Stay tuned.
+A fork and branch used for the reimplementation of the wM-Bus 2 Supla gateway, based on the SX1262 radio
+chip.
+
+# Supported protocols
+- Supla
+- wM-Bus, 868.95 MHz, mode T1. (C1 under develeopment)
+    - water meters
+
+# Supported development boards
+
+| Board | MCU | Radio Chip |
+| - | - | - |
+| XIAO ESP32S3 & Wio-SX1262 | ESP32-S3 | SX1262 |
+
+# Installation
+From the [Releases > Assets](https://github.com/przemobe/NUR-wMBus2Supla/releases) download and flash firmware file onto your board.
+
+- For new instalations use *.firmware.factory.bin file.
+- For OTA updates use *.firmware.bin file.
+
+# Verified meters
+- DIEHL/IZAR/SAP (wM-Bus, mode T1) water meter.
