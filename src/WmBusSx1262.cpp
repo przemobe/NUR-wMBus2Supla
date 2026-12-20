@@ -133,7 +133,7 @@ void WmBusSx1262::loop()
         else
         {
             ESP_LOGI(TAG, "RX: Unsupported frame");
-            ESP_LOG_BUFFER_HEX_LEVEL(TAG, gDataIn.data, 128, ESP_LOG_INFO);
+            ESP_LOG_BUFFER_HEX_LEVEL(TAG, gDataIn.data, 128, ESP_LOG_DEBUG);
         }
     }
 
