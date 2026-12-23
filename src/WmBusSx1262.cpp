@@ -5,14 +5,15 @@
  */
 
 #include "WmBusSx1262.hpp"
+#include "decode3of6.h"
+#include "m_bus_data.h"
+#include "mbus.h"
+#include "utils_my.h"
+#include <cstring>
 #include <esp_log.h>
 #include <esp_log_buffer.h>
-#include "m_bus_data.h"
-#include "decode3of6.h"
-#include "utils_my.h"
-#include "mbus.h"
 
-static const char *TAG = "WmBusSx1262";
+static const char *TAG = "SX1262";
 
 bool WmBusSx1262::rxFlag = false;
 
@@ -100,7 +101,8 @@ void WmBusSx1262::loop()
     esphome::wmbus::WMbusData gDataIn;
     gDataIn.init();
 
-    int status = radio.readData(gDataIn.data, 128);
+    static const size_t numBytesToRead = 128;
+    int status = radio.readData(gDataIn.data, numBytesToRead);
     float rssi = getRssiSync();
 
     ESP_LOGI(TAG, "RX: RSSI=%f", rssi);
@@ -110,7 +112,40 @@ void WmBusSx1262::loop()
         esphome::wmbus::WMbusFrame wMbusFrame;
         wMbusFrame.frame.clear();
         uint8_t preamble[2];
-        if (esphome::wmbus::decode3OutOf6(gDataIn.data, preamble))
+        if ((0x54 == gDataIn.data[0]) && ((0xCD == gDataIn.data[1]) || (0x3D == gDataIn.data[1])))
+        {
+            gDataIn.mode = 'C';
+            gDataIn.block = ((0xCD == gDataIn.data[1]) ? 'A' : 'B');
+            gDataIn.lengthField = gDataIn.data[2];
+            const uint16_t len = gDataIn.lengthField;
+            const uint16_t frameSize =
+                ((('A' == gDataIn.block) && (9 <= len)) ? (12 + (len - 9) + 2 * ((len - 9 + 15) / 16)) : (len + 1));
+
+            // The decoder subtracts the two C1 sync bytes from length, but expects data[0] to contain the L-field.
+            if ((('A' == gDataIn.block) && (9 > len)) || (('B' == gDataIn.block) && (12 > len)) ||
+                ((numBytesToRead - 2) < frameSize))
+            {
+                ESP_LOGW(TAG, "RX: invalid or truncated mode=C1, block=%c frame, lengthField=%u", gDataIn.block, len);
+            }
+            else
+            {
+                ESP_LOGI(TAG, "RX: mode=C1, block=%c, lengthField=%u, packetSize=%u", gDataIn.block, len, frameSize);
+
+                std::memmove(gDataIn.data, gDataIn.data + 2, frameSize);
+                gDataIn.length = frameSize + 2;
+
+                if (esphome::wmbus::mBusDecode(gDataIn, wMbusFrame))
+                {
+                    cb(wMbusFrame.frame, rssi);
+                }
+                else
+                {
+                    ESP_LOGW(TAG, "mBusDecode fail: mode=C1, block=%c, lengthField=%u", gDataIn.block, len);
+                    ESP_LOG_BUFFER_HEX_LEVEL(TAG, gDataIn.data, frameSize, ESP_LOG_ERROR);
+                }
+            }
+        }
+        else if (esphome::wmbus::decode3OutOf6(gDataIn.data, preamble))
         {
             gDataIn.lengthField = preamble[0];
             gDataIn.mode = 'T';
@@ -127,13 +162,13 @@ void WmBusSx1262::loop()
             {
                 ESP_LOGW(TAG, "mBusDecode fail: mode=T1, block=A, lengthField=%u, packetSize=%u", gDataIn.lengthField,
                     esphome::wmbus::packetSize(gDataIn.lengthField));
-                ESP_LOG_BUFFER_HEX_LEVEL(TAG, gDataIn.data, esphome::wmbus::packetSize(gDataIn.lengthField), ESP_LOG_DEBUG);
+                ESP_LOG_BUFFER_HEX_LEVEL(TAG, gDataIn.data, esphome::wmbus::packetSize(gDataIn.lengthField), ESP_LOG_ERROR);
             }
         }
         else
         {
             ESP_LOGI(TAG, "RX: Unsupported frame");
-            ESP_LOG_BUFFER_HEX_LEVEL(TAG, gDataIn.data, 128, ESP_LOG_DEBUG);
+            ESP_LOG_BUFFER_HEX_LEVEL(TAG, gDataIn.data, numBytesToRead, ESP_LOG_ERROR);
         }
     }
 

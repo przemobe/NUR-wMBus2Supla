@@ -7,8 +7,12 @@ chip.
 
 # Supported protocols
 - Supla
-- wM-Bus, 868.95 MHz, mode T1. (C1 under develeopment)
-    - water meters
+- wM-Bus, 868.95 MHz, mode C1 and T1.
+- Meters:
+    - water
+    - electricity
+    - gas
+    - heat
 
 # Supported development boards
 
