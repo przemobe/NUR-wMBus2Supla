@@ -101,7 +101,7 @@ void WmBusSx1262::loop()
     esphome::wmbus::WMbusData gDataIn;
     gDataIn.init();
 
-    static const size_t numBytesToRead = 128;
+    static const size_t numBytesToRead = 255;
     int status = radio.readData(gDataIn.data, numBytesToRead);
     float rssi = getRssiSync();
 

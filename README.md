@@ -7,7 +7,7 @@ chip.
 
 # Supported protocols
 - Supla
-- wM-Bus, 868.95 MHz, mode C1 and T1.
+- wM-Bus, 868.95 MHz, mode C1 and T1 (raw packet size limited to 255 bytes).
 - Meters:
     - water
     - electricity
