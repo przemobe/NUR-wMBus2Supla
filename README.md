@@ -23,7 +23,7 @@ chip.
 # Installation
 From the [Releases > Assets](https://github.com/przemobe/NUR-wMBus2Supla/releases) download and flash firmware file onto your board.
 
-- For new instalations use *.firmware.factory.bin file.
+- For new instalations use *.firmware.factory.bin file (starting address 0x0).
 - For OTA updates use *.firmware.bin file.
 
 # Verified meters
