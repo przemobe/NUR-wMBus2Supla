@@ -6,6 +6,58 @@
 
 #include <Arduino.h>
 
+#ifdef M5STACK_UNIT_C6L
+#include <Wire.h>
+
+#define C6L_IO_ADDRESS        0x43
+#define C6L_IO_CONFIG         0x03
+#define C6L_IO_OUTPUT         0x05
+#define C6L_IO_HIGH_IMPEDANCE 0x07
+#define C6L_LNA_MASK          (1U << 5)
+#define C6L_ANTENNA_MASK      (1U << 6)
+#define C6L_RESET_MASK        (1U << 7)
+#define C6L_RF_MASK           (C6L_LNA_MASK | C6L_ANTENNA_MASK | C6L_RESET_MASK)
+#define C6L_OLED_CS_PIN       6
+#define C6L_I2C_SDA_PIN       10
+#define C6L_I2C_SCL_PIN       8
+#define C6L_RESET_DELAY_MS    100
+
+static bool updateC6lExpander(const uint8_t reg, const uint8_t mask, const uint8_t value)
+{
+    Wire.beginTransmission(C6L_IO_ADDRESS);
+    Wire.write(reg);
+    if ((Wire.endTransmission(false) != 0) || (Wire.requestFrom(C6L_IO_ADDRESS, 1) != 1))
+    {
+        return false;
+    }
+    const uint8_t current = Wire.read();
+    Wire.beginTransmission(C6L_IO_ADDRESS);
+    Wire.write(reg);
+    Wire.write((current & ~mask) | (value & mask));
+
+    return Wire.endTransmission() == 0;
+}
+
+static bool initC6lRadioHardware()
+{
+    pinMode(C6L_OLED_CS_PIN, OUTPUT);
+    digitalWrite(C6L_OLED_CS_PIN, HIGH);
+    pinMode(RADIO_CS_PIN, OUTPUT);
+    digitalWrite(RADIO_CS_PIN, HIGH);
+    Wire.begin(C6L_I2C_SDA_PIN, C6L_I2C_SCL_PIN);
+    if (!updateC6lExpander(C6L_IO_OUTPUT, C6L_RF_MASK, 0) || !updateC6lExpander(C6L_IO_CONFIG, C6L_RF_MASK, C6L_RF_MASK) ||
+        !updateC6lExpander(C6L_IO_HIGH_IMPEDANCE, C6L_RF_MASK, 0))
+    {
+        return false;
+    }
+    delay(C6L_RESET_DELAY_MS);
+
+    return updateC6lExpander(C6L_IO_OUTPUT, C6L_RESET_MASK, C6L_RESET_MASK) &&
+           updateC6lExpander(C6L_IO_OUTPUT, C6L_ANTENNA_MASK, C6L_ANTENNA_MASK) &&
+           updateC6lExpander(C6L_IO_OUTPUT, C6L_LNA_MASK, C6L_LNA_MASK);
+}
+#endif
+
 #include <SuplaDevice.h>
 #include <supla/control/action_trigger.h>
 #include <supla/control/button.h>
@@ -34,6 +86,21 @@
 #include "TelegramCodec.hpp"
 #include "WmBusSx1262.hpp"
 
+#ifdef STATUS_LED_RGB
+#define STATUS_LED_GREEN 255
+class RgbStatusLedIo : public Supla::Io::Base
+{
+public:
+    void customPinMode(int, uint8_t pin, uint8_t mode) override { pinMode(pin, mode); }
+
+    void customDigitalWrite(int, uint8_t pin, uint8_t value) override { rgbLedWrite(pin, 0, value ? STATUS_LED_GREEN : 0, 0); }
+
+    int customDigitalRead(int, uint8_t) override { return 0; }
+};
+
+static RgbStatusLedIo rgbStatusLedIo;
+#endif
+
 #ifndef STATUS_LED_GPIO
 #define STATUS_LED_GPIO 37
 #endif
@@ -43,12 +110,18 @@
 
 void procFrame(std::vector<unsigned char> &frame, int8_t rssi);
 
+#if defined(CONFIG_IDF_TARGET_ESP32C6)
+SPIClass spi(0);
+#else
 SPIClass spi;
+#endif
 WmBusSx1262 wmb(spi, procFrame);
 
 Supla::ESPWifi wifi;
 Supla::LittleFsConfig configSupla(2048);
+#ifndef M5STACK_UNIT_C6L
 Supla::Control::Button cfgButton(BUTTON_CFG, true, true);
+#endif
 Supla::EspWebServer suplaServer;
 
 void setup()
@@ -63,6 +136,12 @@ void setup()
 
     printf("setup() - begin\n");
 
+#ifdef M5STACK_UNIT_C6L
+    const bool radioHardwareReady = initC6lRadioHardware();
+    printf("setup() - radioHardwareReady %s\n", radioHardwareReady ? "done" : "failed");
+#else
+    const bool radioHardwareReady = true;
+#endif
     spi.begin(RADIO_SCLK_PIN, RADIO_MISO_PIN, RADIO_MOSI_PIN);
 
     printf("setup() - spi.begin done\n");
@@ -71,8 +150,15 @@ void setup()
 
     printf("setup() - addDrivers done\n");
 
+#ifndef M5STACK_UNIT_C6L
     cfgButton.configureAsConfigButton(&SuplaDevice);
+#endif
+
+#ifdef STATUS_LED_RGB
+    new Supla::Device::StatusLed(&rgbStatusLedIo, STATUS_LED_GPIO, false);
+#else
     new Supla::Device::StatusLed(STATUS_LED_GPIO, false);
+#endif
 
     printf("setup() - Button & LED done\n");
 
@@ -110,7 +196,7 @@ void setup()
 
     printf("setup() - first_config(%u) check done\n", first_config);
 
-    if (wmb.init())
+    if (radioHardwareReady && wmb.init())
     {
         printf("  RF chip initialization OK\n");
     }
