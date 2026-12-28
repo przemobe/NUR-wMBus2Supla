@@ -13,6 +13,10 @@
 #define C6L_IO_CONFIG         0x03
 #define C6L_IO_OUTPUT         0x05
 #define C6L_IO_HIGH_IMPEDANCE 0x07
+#define C6L_IO_PULL_ENABLE    0x0B
+#define C6L_IO_PULL_SELECT    0x0D
+#define C6L_IO_INPUT          0x0F
+#define C6L_BUTTON_PIN        0
 #define C6L_LNA_MASK          (1U << 5)
 #define C6L_ANTENNA_MASK      (1U << 6)
 #define C6L_RESET_MASK        (1U << 7)
@@ -86,14 +90,44 @@ static bool initC6lRadioHardware()
 #include "TelegramCodec.hpp"
 #include "WmBusSx1262.hpp"
 
+#ifdef M5STACK_UNIT_C6L
+class C6lButtonIo : public Supla::Io::Base
+{
+public:
+    void customPinMode(int, uint8_t pin, uint8_t mode) override
+    {
+        const uint8_t mask = 1U << pin;
+        if (!updateC6lExpander(C6L_IO_CONFIG, mask, 0) || !updateC6lExpander(C6L_IO_PULL_SELECT, mask, mask) ||
+            !updateC6lExpander(C6L_IO_PULL_ENABLE, mask, (INPUT_PULLUP == mode) ? mask : 0))
+        {
+            printf("C6L button expander configuration failed\n");
+        }
+    }
+
+    int customDigitalRead(int, uint8_t pin) override
+    {
+        Wire.beginTransmission(C6L_IO_ADDRESS);
+        Wire.write(C6L_IO_INPUT);
+        if ((0 != Wire.endTransmission(false)) || (1 != Wire.requestFrom(C6L_IO_ADDRESS, 1)))
+        {
+            return HIGH;
+        }
+        return (Wire.read() & (1U << pin)) ? HIGH : LOW;
+    }
+};
+
+static C6lButtonIo c6lButtonIo;
+#endif
+
 #ifdef STATUS_LED_RGB
-#define STATUS_LED_GREEN 255
 class RgbStatusLedIo : public Supla::Io::Base
 {
 public:
+    static const uint8_t GREEN_VALUE = 255;
+
     void customPinMode(int, uint8_t pin, uint8_t mode) override { pinMode(pin, mode); }
 
-    void customDigitalWrite(int, uint8_t pin, uint8_t value) override { rgbLedWrite(pin, 0, value ? STATUS_LED_GREEN : 0, 0); }
+    void customDigitalWrite(int, uint8_t pin, uint8_t value) override { rgbLedWrite(pin, 0, value ? GREEN_VALUE : 0, 0); }
 
     int customDigitalRead(int, uint8_t) override { return 0; }
 };
@@ -121,6 +155,8 @@ Supla::ESPWifi wifi;
 Supla::LittleFsConfig configSupla(2048);
 #ifndef M5STACK_UNIT_C6L
 Supla::Control::Button cfgButton(BUTTON_CFG, true, true);
+#else
+Supla::Control::Button cfgButton(&c6lButtonIo, C6L_BUTTON_PIN, true, true);
 #endif
 Supla::EspWebServer suplaServer;
 
@@ -150,9 +186,7 @@ void setup()
 
     printf("setup() - addDrivers done\n");
 
-#ifndef M5STACK_UNIT_C6L
     cfgButton.configureAsConfigButton(&SuplaDevice);
-#endif
 
 #ifdef STATUS_LED_RGB
     new Supla::Device::StatusLed(&rgbStatusLedIo, STATUS_LED_GPIO, false);
