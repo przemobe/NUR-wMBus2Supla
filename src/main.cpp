@@ -16,10 +16,13 @@
 #define C6L_IO_PULL_ENABLE    0x0B
 #define C6L_IO_PULL_SELECT    0x0D
 #define C6L_IO_INPUT          0x0F
-#define C6L_BUTTON_PIN        0
-#define C6L_LNA_MASK          (1U << 5)
-#define C6L_ANTENNA_MASK      (1U << 6)
-#define C6L_RESET_MASK        (1U << 7)
+#define C6L_EXP_SYS_KEY1_PIN  0
+#define C6L_EXP_SX_LNA_EN_PIN 5
+#define C6L_EXP_SX_ANT_SW_PIN 6
+#define C6L_EXP_SX_NRST_PIN   7
+#define C6L_LNA_MASK          (1U << C6L_EXP_SX_LNA_EN_PIN)
+#define C6L_ANTENNA_MASK      (1U << C6L_EXP_SX_ANT_SW_PIN)
+#define C6L_RESET_MASK        (1U << C6L_EXP_SX_NRST_PIN)
 #define C6L_RF_MASK           (C6L_LNA_MASK | C6L_ANTENNA_MASK | C6L_RESET_MASK)
 #define C6L_OLED_CS_PIN       6
 #define C6L_I2C_SDA_PIN       10
@@ -28,6 +31,7 @@
 
 static bool updateC6lExpander(const uint8_t reg, const uint8_t mask, const uint8_t value)
 {
+    // PI4IOE5V6408 IO expansion chip
     Wire.beginTransmission(C6L_IO_ADDRESS);
     Wire.write(reg);
     if ((Wire.endTransmission(false) != 0) || (Wire.requestFrom(C6L_IO_ADDRESS, 1) != 1))
@@ -156,7 +160,7 @@ Supla::LittleFsConfig configSupla(2048);
 #ifndef M5STACK_UNIT_C6L
 Supla::Control::Button cfgButton(BUTTON_CFG, true, true);
 #else
-Supla::Control::Button cfgButton(&c6lButtonIo, C6L_BUTTON_PIN, true, true);
+Supla::Control::Button cfgButton(&c6lButtonIo, C6L_EXP_SYS_KEY1_PIN, true, true);
 #endif
 Supla::EspWebServer suplaServer;
 
@@ -196,7 +200,7 @@ void setup()
 
     printf("setup() - Button & LED done\n");
 
-    SuplaDevice.setName("wM-Bus SUPLA");
+    SuplaDevice.setName("NUR wM-Bus Gateway");
     // SuplaDevice.setSwVersion("25.02-0.0.1");
 
     SuplaDevice.setSuplaCACert(suplaCACert);

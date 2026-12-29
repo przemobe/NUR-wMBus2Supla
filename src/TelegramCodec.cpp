@@ -14,26 +14,31 @@ static const char *TAG = "TelegramCodec";
 
 bool decrypt_telegram(std::vector<unsigned char> &telegram, std::vector<unsigned char> &key)
 {
-    bool ret_val = true;
-    int ci_field = telegram[10];
+    const uint8_t ci_field = telegram[10];
     switch (ci_field)
     {
         case 0x8D:
         {
-            if (esphome::wmbus::decrypt_ELL_AES_CTR(telegram, key))
+            static const uint8_t offset = 17;
+            static const uint8_t crcLen = 2;
+
+            if (telegram.size() >= crcLen + offset)
             {
-                static const uint8_t offset{17};
-                uint8_t payload_len = telegram.size() - 2 - offset;  // telegramFrameSize - CRC - offset
-                ESP_LOGV(TAG, "Validating CRC for ELL payload");
-                if (!esphome::wmbus::crcValid((esphome::wmbus::safeButUnsafeVectorPtr(telegram) + offset), 0, payload_len))
-                {
-                    ret_val = false;
-                }
+                ESP_LOGW(TAG, "Telegram length = %u to short!", telegram.size());
+                return false;
             }
-            else
+
+            if (!esphome::wmbus::decrypt_ELL_AES_CTR(telegram, key))
             {
-                ESP_LOGVV(TAG, "Decrypting ELL AES CTR failed!");
-                ret_val = false;
+                ESP_LOGW(TAG, "Decrypting ELL AES CTR failed!");
+                return false;
+            }
+
+            const uint8_t payloadLen = telegram.size() - crcLen - offset;
+            if (!esphome::wmbus::crcValid((esphome::wmbus::safeButUnsafeVectorPtr(telegram) + offset), 0, payloadLen))
+            {
+                ESP_LOGW(TAG, "CRC for ELL payload validation failed!");
+                return false;
             }
         }
         break;
@@ -42,13 +47,13 @@ bool decrypt_telegram(std::vector<unsigned char> &telegram, std::vector<unsigned
         {
             if (!esphome::wmbus::decrypt_TPL_AES_CBC_IV(telegram, key))
             {
-                ESP_LOGVV(TAG, "Decrypting TPL AES CBC IV failed!");
-                ret_val = false;
+                ESP_LOGW(TAG, "Decrypting TPL AES CBC IV failed!");
+                return false;
             }
         }
         break;
     }
-    return ret_val;
+    return true;
 }
 
 uint8_t rssi2signalStrength(int8_t rssiDbm)
