@@ -19,6 +19,7 @@ chip.
 | Board | MCU | Radio Chip | Binary files |
 | - | - | - | - |
 | XIAO ESP32S3 & Wio-SX1262 | ESP32-S3 | SX1262 | xiao-s3-wio_firmware.* |
+| M5Stack Unit C6L | ESP32-C6 | SX1262 | m5stack-unit-c6l_firmware.* |
 
 # Installation
 From the [Releases > Assets](https://github.com/przemobe/NUR-wMBus2Supla/releases) download and flash firmware file onto your board.
