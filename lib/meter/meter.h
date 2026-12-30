@@ -4,7 +4,7 @@
 #include <vector>
 #include <map>
 
-#include "water_meter.h"
+#include <ICSensor.hpp>
 
 class Meter {
   public:
@@ -12,9 +12,9 @@ class Meter {
     uint32_t id;
     std::string type;
     std::vector<unsigned char> key{};
-    typedef std::map<std::string, Supla::Sensor::WaterMeter *> Sensors;
+    typedef std::map<std::string, ICSensor *> Sensors;
     Sensors sensors_{};
-    void add_sensor(std::string type, Supla::Sensor::WaterMeter *sensor) {
+    void add_sensor(std::string type, ICSensor *sensor) {
       this->sensors_[type] = sensor;
     };
     int char_to_int(char input);

@@ -12,7 +12,7 @@
 #include <supla/storage/config.h>
 
 #include "SensorCatalog.hpp"
-#include "water_meter.h"
+#include <ICSensor.hpp>
 
 static std::map<uint32_t, Meter *> gMetersMap{};
 
@@ -69,8 +69,7 @@ void addMeterFromConfig(const uint8_t subDevId, Supla::Config *cfg)
     }
 
     const SensorInfo &info = infoIt->second;
-    Supla::Sensor::WaterMeter *miernik = new Supla::Sensor::WaterMeter(SUPLA_CHANNELTYPE_IMPULSE_COUNTER,
-        info.chDefaultFunction, info.impulsesPerUnit, info.customUnit, meter_sensor, str_meter_id, subDevId);
+    ICSensor *pSensor = new ICSensor(info.chDefaultFunction, info.impulsesPerUnit, meter_sensor, str_meter_id, subDevId);
 
     std::map<uint32_t, Meter *>::iterator metersIt = gMetersMap.find(meter_id);
     if (gMetersMap.end() == metersIt)
@@ -78,5 +77,5 @@ void addMeterFromConfig(const uint8_t subDevId, Supla::Config *cfg)
         metersIt = gMetersMap.insert({meter_id, new Meter(meter_id, meter_type, meter_key)}).first;
     }
 
-    metersIt->second->add_sensor(meter_sensor, miernik);
+    metersIt->second->add_sensor(meter_sensor, pSensor);
 }

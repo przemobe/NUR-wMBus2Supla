@@ -310,8 +310,8 @@ void procFrame(std::vector<unsigned char> &frame, int8_t rssi)
         {
             printf(" # %s = %.3f ==> update channel #\n", ele.first.c_str(), ele.second);
 
-            Supla::Sensor::WaterMeter &rWM = *msIt->second;
-            rWM.update(ele.second, signalStrength);
+            ICSensor &rSensor = *msIt->second;
+            rSensor.update(ele.second, signalStrength);
         }
         else
         {
