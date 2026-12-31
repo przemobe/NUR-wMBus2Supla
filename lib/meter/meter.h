@@ -5,19 +5,26 @@
 #include <map>
 
 #include <ICSensor.hpp>
+#include <drivers.h>
 
 class Meter {
   public:
-    Meter(const uint32_t id, const std::string &type, const std::string &key);
-    uint32_t id;
-    std::string type;
-    std::vector<unsigned char> key{};
+    Meter(const uint32_t id, Driver *pDriver, const std::string &key);
+    const uint32_t id;
+    Driver *const pDriver;
+    std::vector<unsigned char> key;
     typedef std::map<std::string, ICSensor *> Sensors;
-    Sensors sensors_{};
-    void add_sensor(std::string type, ICSensor *sensor) {
+    Sensors sensors_;
+    void add_sensor(const std::string &type, ICSensor *sensor)
+    {
       this->sensors_[type] = sensor;
     };
-    int char_to_int(char input);
-    bool hex_to_bin(const std::string &src, std::vector<unsigned char> &target) { return hex_to_bin(src.c_str(), target); };
-    bool hex_to_bin(const char* src, std::vector<unsigned char> &target);
+    ICSensor *get_sensor(const std::string &type)
+    {
+        Meter::Sensors::iterator msIt = this->sensors_.find(type);
+        return ((this->sensors_.end() != msIt) ? msIt->second : nullptr);
+    };
+    static int char_to_int(char input);
+    static bool hex_to_bin(const std::string &src, std::vector<unsigned char> &target) { return hex_to_bin(src.c_str(), target); };
+    static bool hex_to_bin(const char* src, std::vector<unsigned char> &target);
 };

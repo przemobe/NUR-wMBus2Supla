@@ -12,6 +12,7 @@
 #include <supla/storage/config.h>
 
 #include "SensorCatalog.hpp"
+#include "DriverRegistry.hpp"
 #include <ICSensor.hpp>
 
 static std::map<uint32_t, Meter *> gMetersMap{};
@@ -74,7 +75,12 @@ void addMeterFromConfig(const uint8_t subDevId, Supla::Config *cfg)
     std::map<uint32_t, Meter *>::iterator metersIt = gMetersMap.find(meter_id);
     if (gMetersMap.end() == metersIt)
     {
-        metersIt = gMetersMap.insert({meter_id, new Meter(meter_id, meter_type, meter_key)}).first;
+        Driver *pDriver = getDriverByTypeName(meter_type);
+        if (nullptr == pDriver)
+        {
+            printf("brak drivera dla ID [0x%08X] type [%s] w konfiguracji!\n", meter_id, meter_type);
+        }
+        metersIt = gMetersMap.insert({meter_id, new Meter(meter_id, pDriver, meter_key)}).first;
     }
 
     metersIt->second->add_sensor(meter_sensor, pSensor);

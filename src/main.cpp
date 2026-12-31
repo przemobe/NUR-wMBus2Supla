@@ -269,17 +269,17 @@ void procFrame(std::vector<unsigned char> &frame, int8_t rssi)
 
     printf("Meter ID [0x%08X][%s] RSSI: %d dBm (%u %%) T: %s\n", meter_id, manStr, rssi, signalStrength, telegram.c_str());
 
-    Meter *meter = findMeter(meter_id);
-    if (nullptr == meter)
+    Meter *pMeter = findMeter(meter_id);
+    if (nullptr == pMeter)
     {
         return;
     }
 
-    std::string myKey = format_hex_pretty(meter->key);
-    printf("Key: '%s'\n", myKey.c_str());
-    if (meter->key.size())
+    std::string myKey = format_hex_pretty(pMeter->key);
+    printf("Meter ID [0x%08X] Key: '%s'\n", meter_id, myKey.c_str());
+    if (pMeter->key.size())
     {
-        bool result = decrypt_telegram(frame, meter->key);
+        bool result = decrypt_telegram(frame, pMeter->key);
         if (false == result)
         {
             printf("Fail to decrypt_telegram!\n");
@@ -287,17 +287,16 @@ void procFrame(std::vector<unsigned char> &frame, int8_t rssi)
         }
     }
 
-    Driver *selected_driver = getDriverByTypeName(meter->type);
-    if (nullptr == selected_driver)
+    Driver *pDriver = pMeter->pDriver;
+    if (nullptr == pDriver)
     {
-        printf("Brak drivera dla ID [0x%08X] type [%u] w konfiguracji\n", meter_id, meter->type);
+        printf("No driver for ID [0x%08X]!\n", meter_id);
         return;
     }
 
-    printf("Using driver '%s' for ID [0x%08X] RSSI: %d dBm T: %s\n", selected_driver->get_name().c_str(), meter_id, rssi,
-        telegram.c_str());
+    printf("Using driver '%s' for ID [0x%08X]\n", pDriver->get_name().c_str(), meter_id);
 
-    auto mapValues = selected_driver->get_values(frame);
+    auto mapValues = pDriver->get_values(frame);
     if (false == mapValues.has_value())
     {
         return;
@@ -305,13 +304,12 @@ void procFrame(std::vector<unsigned char> &frame, int8_t rssi)
 
     for (const auto &ele : mapValues.value())
     {
-        Meter::Sensors::iterator msIt = meter->sensors_.find(ele.first);
-        if ((meter->sensors_.end() != msIt) && (nullptr != msIt->second))
+        ICSensor *pSensor = pMeter->get_sensor(ele.first);
+        if (nullptr != pSensor)
         {
             printf(" # %s = %.3f ==> update channel #\n", ele.first.c_str(), ele.second);
 
-            ICSensor &rSensor = *msIt->second;
-            rSensor.update(ele.second, signalStrength);
+            pSensor->update(ele.second, signalStrength);
         }
         else
         {

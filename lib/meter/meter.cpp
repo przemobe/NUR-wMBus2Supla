@@ -1,8 +1,9 @@
 #include <meter.h>
 
-Meter::Meter(const uint32_t id, const std::string &type, const std::string &key) {
-  this->id = id;
-  this->type = type;
+Meter::Meter(const uint32_t id, Driver *pDriver, const std::string &key):
+  id(id),
+  pDriver(pDriver)
+{
   hex_to_bin(key, this->key);
 }
 
@@ -13,7 +14,7 @@ bool Meter::hex_to_bin(const char* src, std::vector<unsigned char> &target)
     if (*src == ' ' || *src == '#' || *src == '|' || *src == '_') {
       // Ignore space and hashes and pipes and underlines.
       src++;
-    } 
+    }
     else {
       int hi = char_to_int(*src);
       int lo = char_to_int(src[1]);
