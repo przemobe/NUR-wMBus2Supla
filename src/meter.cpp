@@ -9,25 +9,24 @@ Meter::Meter(const uint32_t id, Driver *pDriver, const std::string &key) : id(id
 
 void Meter::proc_frame(std::vector<unsigned char> &frame, const uint8_t signalStrength)
 {
+    if (nullptr == pDriver)
+    {
+        printf("Meter ID [0x%08X] No driver!\n", id);
+        return;
+    }
+
     std::string myKey = format_hex_pretty(key);
-    printf("Meter ID [0x%08X] Key: '%s'\n", id, myKey.c_str());
+    printf("Meter ID [0x%08X] Driver: '%s', Key: '%s'\n", id, pDriver->get_name().c_str(), myKey.c_str());
+
     if (key.size())
     {
         bool result = decrypt_telegram(frame, key);
         if (false == result)
         {
-            printf("Fail to decrypt_telegram!\n");
+            printf("Meter ID [0x%08X] Fail to decrypt_telegram!\n", id);
             return;
         }
     }
-
-    if (nullptr == pDriver)
-    {
-        printf("No driver for ID [0x%08X]!\n", id);
-        return;
-    }
-
-    printf("Using driver '%s' for ID [0x%08X]\n", pDriver->get_name().c_str(), id);
 
     auto mapValues = pDriver->get_values(frame);
     if (false == mapValues.has_value())
