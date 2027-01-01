@@ -87,8 +87,8 @@ static bool initC6lRadioHardware()
 #include <format_hex.h>
 #include <wmbus_parameters.h>
 
-#include "meter.hpp"
 #include "DriverRegistry.hpp"
+#include "meter.hpp"
 #include "MeterManager.hpp"
 #include "SensorCatalog.hpp"
 #include "TelegramCodec.hpp"
@@ -275,47 +275,7 @@ void procFrame(std::vector<unsigned char> &frame, int8_t rssi)
         return;
     }
 
-    std::string myKey = format_hex_pretty(pMeter->key);
-    printf("Meter ID [0x%08X] Key: '%s'\n", meter_id, myKey.c_str());
-    if (pMeter->key.size())
-    {
-        bool result = decrypt_telegram(frame, pMeter->key);
-        if (false == result)
-        {
-            printf("Fail to decrypt_telegram!\n");
-            return;
-        }
-    }
-
-    Driver *pDriver = pMeter->pDriver;
-    if (nullptr == pDriver)
-    {
-        printf("No driver for ID [0x%08X]!\n", meter_id);
-        return;
-    }
-
-    printf("Using driver '%s' for ID [0x%08X]\n", pDriver->get_name().c_str(), meter_id);
-
-    auto mapValues = pDriver->get_values(frame);
-    if (false == mapValues.has_value())
-    {
-        return;
-    }
-
-    for (const auto &ele : mapValues.value())
-    {
-        ICSensor *pSensor = pMeter->get_sensor(ele.first);
-        if (nullptr != pSensor)
-        {
-            printf(" # %s = %.3f ==> update channel #\n", ele.first.c_str(), ele.second);
-
-            pSensor->update(ele.second, signalStrength);
-        }
-        else
-        {
-            printf(" # %s = %.3f #\n", ele.first.c_str(), ele.second);
-        }
-    }
+    pMeter->proc_frame(frame, signalStrength);
 }
 
 void loop()
