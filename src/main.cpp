@@ -85,9 +85,9 @@ static bool initC6lRadioHardware()
 
 // wMBus lib
 #include <format_hex.h>
-#include <meter.h>
 #include <wmbus_parameters.h>
 
+#include "meter.hpp"
 #include "DriverRegistry.hpp"
 #include "MeterManager.hpp"
 #include "SensorCatalog.hpp"

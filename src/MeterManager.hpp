@@ -10,7 +10,7 @@
 #include <string>
 #include <stdint.h>
 
-#include <meter.h>
+#include "meter.hpp"
 
 namespace Supla
 {
